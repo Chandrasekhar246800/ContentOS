@@ -1,4 +1,4 @@
-name: ContentOS CI (Phase 1 Foundation)
+name: ContentOS CI (Phase 2 Auth & Multi-Tenancy)
 
 on:
   push:
@@ -46,6 +46,7 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379/0
       CELERY_BROKER_URL: redis://127.0.0.1:6379/0
       CELERY_RESULT_BACKEND: redis://127.0.0.1:6379/1
+      CLOUD_AI_ENABLED: "false"
 
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +63,7 @@ jobs:
           pip install -e "./apps/api[dev]"
 
       - name: Backend lint (ruff)
-        run: ruff check apps/api services tests infrastructure/scripts
+        run: ruff check --config apps/api/pyproject.toml apps/api services tests infrastructure/scripts
 
       - name: Backend typecheck (mypy)
         run: mypy --config-file apps/api/pyproject.toml apps/api/src services
@@ -119,6 +120,7 @@ jobs:
       - name: Regenerate & verify TypeScript API contracts
         run: |
           npm run contracts:generate
+          npx tsc --noEmit -p packages/api-contracts/tsconfig.json
           git diff --exit-code packages/api-contracts/src/generated/api-types.ts
 
       - name: Frontend lint

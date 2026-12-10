@@ -18,6 +18,7 @@ from contentos.infra.db import (
     build_session_factory,
     check_database_readiness,
 )
+from contentos.infra.email import DevMailboxEmailSender, DisabledProductionEmailSender, EmailSender
 from contentos.infra.errors import register_exception_handlers
 from contentos.infra.logging import configure_logging
 from contentos.infra.middleware import CorrelationIdMiddleware
@@ -65,11 +66,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = build_async_engine(resolved_settings)
         session_factory = build_session_factory(engine)
         redis_client = build_redis_client(resolved_settings)
+        email_sender: EmailSender = (
+            DevMailboxEmailSender(redis_client)
+            if resolved_settings.APP_ENV in ("development", "test")
+            else DisabledProductionEmailSender()
+        )
 
         app.state.settings = resolved_settings
         app.state.db_engine = engine
         app.state.db_session_factory = session_factory
         app.state.redis_client = redis_client
+        app.state.email_sender = email_sender
 
         logger.info("api_startup_complete", environment=resolved_settings.APP_ENV)
         try:

@@ -54,6 +54,12 @@ services:
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/0}
       CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/1}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:3000}
+      JWT_KEY_ID: ${JWT_KEY_ID:-v1}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-dev-only-insecure-jwt-signing-key-change-in-production-32chars}
+      EMAIL_VERIFICATION_REQUIRED: ${EMAIL_VERIFICATION_REQUIRED:-true}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CLOUD_AI_ENABLED: ${CLOUD_AI_ENABLED:-false}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

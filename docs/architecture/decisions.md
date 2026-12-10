@@ -1,6 +1,6 @@
 # ContentOS — Architecture Decision Records (ADRs)
 
-**Status:** Proposed (Phase 0 — Pending Owner Approval)  
+**Status:** Approved & Implemented through Phase 2 (Phases 0–2 Complete; Phase 3+ Pending Approval)  
 **Organization:** Nightclub  
 **Scope:** Core Platform, Content Intelligence OS, Revenue OS, Shared Intelligence, Infrastructure
 

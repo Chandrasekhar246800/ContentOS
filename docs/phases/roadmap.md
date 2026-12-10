@@ -4,20 +4,20 @@
 
 ---
 
-## Phase 0 — Architecture & Feasibility *(Current Phase)*
+## Phase 0 — Architecture & Feasibility *(Approved & Complete)*
 - **Objectives:** Complete system design, integration feasibility verification, database schema, API contracts, security threat model, VPS sizing model, and raw UI blueprint (`design.md`).
 - **Deliverables:** `ContentOS_Architecture.html`, `implementation.md`, `design.md`, `README.md`, `docs/architecture/decisions.md`, `docs/integrations/feasibility.md`, `docs/security/threat-model.md`, `docs/phases/roadmap.md`, `docs/deployment/vps-capacity.md`.
 - **Checkpoint:** **STOP for explicit project owner approval.**
 
-## Phase 1 — Project Foundation
+## Phase 1 — Project Foundation *(Implemented & Verified)*
 - **Objectives:** Initialize monorepo (`apps/web`, `apps/api`, `services/workers`, `services/scheduler`, `packages/api-contracts`), Docker Compose dev environment (Postgres+pgvector, Redis), Alembic migrations baseline, structured logging with correlation IDs, `/healthz` & `/readyz` endpoints, CI lint/typecheck/test workflow.
 - **Acceptance Criteria:** `docker compose up` boots all services cleanly; Alembic applies/reverts cleanly; CI passes lint, typecheck, and smoke tests.
 
-## Phase 2 — Authentication & Multi-Tenancy
+## Phase 2 — Authentication & Multi-Tenancy *(Implemented & Verified — Current Completed Baseline)*
 - **Objectives:** User registration/login (Argon2id, HttpOnly refresh + JWT), Organizations, Workspaces, split `organization_memberships` & `workspace_memberships`, RBAC permission matrix, mandatory PostgreSQL RLS (`ENABLE` + `FORCE ROW LEVEL SECURITY`, `NOBYPASSRLS` role `contentos_app`), connection-pooling isolation tests, AuditLog emission, Account & Team settings UI.
 - **Acceptance Criteria:** Cross-tenant IDOR & connection-pooling isolation test suites pass 100%; unset `app.current_org_id` returns 0 rows; Finance routes blocked for `viewer` and `creator` (unless granted); password reset & session revocation verified.
 
-## Phase 3 — Creator Onboarding & Persona Engine
+## Phase 3 — Creator Onboarding & Persona Engine *(Pending Owner Approval)*
 - **Objectives:** Multi-step structured onboarding wizard (all 8 categories), `CreatorProfile`, `CreatorPersona`, immutable `PersonaVersion` history, manual override protection (AI never overwrites user-locked fields), local Ollama embedding generation (with graceful degradation if Ollama is offline).
 - **Acceptance Criteria:** Onboarding completion generates a valid versioned `CreatorPersona` + local vector embedding (or records pending embedding when Ollama is offline); editing creates a new version without data loss; rollback to prior version works.
 

@@ -59,6 +59,7 @@ def test_production_mode_disables_swagger_and_debug() -> None:
         API_DEBUG=False,
         DATABASE_URL=SecretStr("postgresql+asyncpg://contentos_app:x@db:5432/contentos"),
         REDIS_URL=SecretStr("redis://redis:6379/0"),
+        JWT_SIGNING_KEY=SecretStr("prod-test-signing-key-with-at-least-32-chars!!"),
     )
     app = create_app(prod_settings)
     assert app.docs_url is None

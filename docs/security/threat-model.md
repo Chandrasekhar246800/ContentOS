@@ -1,6 +1,7 @@
 # ContentOS — Security Architecture & Threat Model
 
-**Standard:** OWASP ASVS Level 2 baseline, multi-tenant SaaS isolation, Indian financial data protection.
+**Standard:** OWASP ASVS Level 2 baseline, multi-tenant SaaS isolation, Indian financial data protection.  
+**Verification Status:** T1 (`FORCE RLS` + `NOBYPASSRLS` + `pool_size=2, max_overflow=0` + HTTP IDOR matrix) and T2 (7-role RBAC + authority ceiling + append-only `audit_logs`) verified by automated security suites in Phase 2.  
 
 ---
 

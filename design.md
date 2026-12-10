@@ -1,6 +1,7 @@
 # ContentOS — Raw Application Structural Design Specification (`design.md`)
 
 **Target Consumer:** External UI/UX Design Generation Engine  
+**Implementation Status:** Phase 2 Auth, App Shell Switchers & Account Settings (`/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/invitations/accept`, `/app`, `/app/account/{profile,organization,team,security}`) implemented; Phase 3+ product screens deferred.  
 **Style Constraint:** This document specifies **structural information architecture, data contracts, interactions, states, and permissions only**. Visual styling (colors, typography, gradients, shadows, animations, exact spacing, brand visuals) is intentionally omitted and left to the design engine.
 
 ---

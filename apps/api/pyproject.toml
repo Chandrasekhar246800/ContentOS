@@ -21,6 +21,9 @@ dependencies = [
     "celery==5.4.0",
     "structlog==24.4.0",
     "httpx==0.28.1",
+    "argon2-cffi==23.1.0",
+    "PyJWT==2.10.1",
+    "email-validator==2.2.0",
 ]
 
 [project.optional-dependencies]
@@ -29,6 +32,9 @@ dev = [
     "pytest-asyncio==0.24.0",
     "ruff==0.8.3",
     "mypy==1.13.0",
+]
+e2e = [
+    "playwright==1.52.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -43,15 +49,20 @@ pythonpath = ["src", "../.."]
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "S"]
-ignore = ["S101"]
+ignore = ["S101", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["contentos", "services"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106"]
-"../../tests/**" = ["S105", "S106"]
+"tests/**" = ["S105", "S106", "S603"]
+"apps/api/tests/**" = ["S105", "S106", "S603"]
+"../../tests/**" = ["S105", "S106", "S603"]
+"alembic/versions/**" = ["S608", "E501"]
+"apps/api/alembic/versions/**" = ["S608", "E501"]
 
 [tool.mypy]
 python_version = "3.12"
