@@ -1,0 +1,2 @@
+# False-positive synthetic test fixture from initial Phase 2 Vitest commit (non-secret placeholder replaced in HEAD)
+88307f467d96e2a4eae9e82eb7c20bc191f6be44:apps/web/src/__tests__/phase2-auth-and-account.test.tsx:generic-api-key:22

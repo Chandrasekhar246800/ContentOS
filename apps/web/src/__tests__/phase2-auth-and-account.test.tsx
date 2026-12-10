@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const SAMPLE_AUTH_RESPONSE = {
-  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test.sig",
+  access_token: "test-in-memory-access-token",
   token_type: "bearer",
   expires_in_seconds: 900,
   user: {
