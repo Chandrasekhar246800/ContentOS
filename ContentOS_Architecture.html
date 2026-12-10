@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ContentOS — Master System Architecture (Phase 0)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121932;
+      --surface-2: #192244;
+      --border: #283566;
+      --text: #e8ecf8;
+      --muted: #9aa7cf;
+      --accent: #60a5fa;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #101734 0%, #17234d 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 24px;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(96,165,250,0.16);
+      color: var(--accent);
+      border: 1px solid rgba(96,165,250,0.35);
+      margin-right: 8px;
+    }
+    .badge.warn {
+      background: rgba(251,191,36,0.14);
+      color: var(--warn);
+      border-color: rgba(251,191,36,0.35);
+    }
+    .badge.ok {
+      background: rgba(52,211,153,0.14);
+      color: var(--accent-2);
+      border-color: rgba(52,211,153,0.35);
+    }
+    h1 { margin: 10px 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); margin: 0; max-width: 820px; }
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11,16,32,0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    nav.toc a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      margin-right: 18px;
+    }
+    nav.toc a:hover { color: var(--accent); }
+    main { padding: 28px 0 64px; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 22px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h3 { font-size: 16px; color: var(--accent); margin: 18px 0 8px; }
+    p, li { color: var(--text); font-size: 14.5px; }
+    .muted { color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h4 { margin: 0 0 8px; font-size: 15px; color: #fff; }
+    .card ul { margin: 0; padding-left: 18px; }
+    .card li { margin-bottom: 4px; color: var(--muted); font-size: 13.5px; }
+    details {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-top: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14.5px;
+      color: #fff;
+    }
+    details[open] summary { margin-bottom: 10px; color: var(--accent); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13.5px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface-2); color: var(--accent); font-weight: 600; }
+    .diagram-box {
+      background: #0d1428;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+    svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .controls { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    .risk-high { color: var(--danger); font-weight: 600; }
+    .risk-med { color: var(--warn); font-weight: 600; }
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div>
+        <span class="badge">Organization: Nightclub</span>
+        <span class="badge warn">Phase 0 — Architecture &amp; Planning (Approval Pending)</span>
+        <span class="badge ok">Target: Multi-Tenant SaaS on Hostinger KVM 4</span>
+      </div>
+      <h1>ContentOS — System Architecture &amp; Technical Blueprint</h1>
+      <p class="subtitle">
+        Production-grade Creator Intelligence &amp; Revenue Operating System combining evidence-based content discovery,
+        explainable AI curation, original multilingual drafting, and Indian GST-ready sponsorship &amp; financial operations.
+      </p>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <a href="#overview">1. Overview &amp; Modules</a>
+    <a href="#hierarchy">2. System Hierarchy</a>
+    <a href="#agents">3. Agent Hierarchy</a>
+    <a href="#flows">4. Core Data Flows</a>
+    <a href="#revenue">5. Revenue OS Workflow</a>
+    <a href="#stack">6. Tech Stack</a>
+    <a href="#infra">7. VPS Infrastructure</a>
+    <a href="#roadmap">8. Roadmap</a>
+    <a href="#risks">9. Risks &amp; Open Decisions</a>
+  </nav>
+
+  <main class="container">
+    <div class="controls">
+      <button onclick="toggleAll(true)">Expand All Technical Details</button>
+      <button onclick="toggleAll(false)">Collapse All Technical Details</button>
+    </div>
+
+    <!-- 1. PRODUCT OVERVIEW & CORE MODULES -->
+    <section id="overview">
+      <h2>1. Product Overview &amp; Core Modules</h2>
+      <p>
+        <strong>ContentOS</strong> serves Nightclub's internal creator roster from day one while maintaining strict tenant isolation
+        and entitlement boundaries for commercial multi-tenant SaaS scale. It does <strong>not</strong> guarantee virality or
+        fabricate metrics; every recommendation is backed by observed source evidence, normalized platform math, and creator-specific feedback.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <h4>Core Platform (Shared Foundation)</h4>
+          <ul>
+            <li>Argon2id Auth, Sessions &amp; OAuth (PKCE + State)</li>
+            <li>Organizations, Workspaces &amp; Split Memberships</li>
+            <li>Mandatory PostgreSQL <code>FORCE RLS</code> (<code>NOBYPASSRLS</code>)</li>
+            <li>Subscription Entitlements &amp; Metering</li>
+            <li>In-App Notifications &amp; Immutable Audit Logs</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Module A — Content Intelligence OS</h4>
+          <ul>
+            <li>8-Category Onboarding &amp; Versioned Persona</li>
+            <li>Authorized 6-Day (144h) Multi-Source Discovery</li>
+            <li>Intra-Platform Normalization &amp; Topic Clustering</li>
+            <li>Decision Engine (Jev/Jeff Slot) + Validator Agent</li>
+            <li>Daily Top ≤10 Feed, Multilingual Workspace &amp; Learning Loop</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Module B — Revenue OS</h4>
+          <ul>
+            <li>Brand &amp; Agency CRM + Contacts</li>
+            <li>Flexible Sponsorship Deal Pipeline &amp; Deliverables</li>
+            <li>Indian GST Engine (CGST/SGST/IGST, Decimal, CA-Reviewed)</li>
+            <li>Source-of-Truth Ledger (Cash vs TDS, Reversals, Credit Notes)</li>
+            <li>Separated Revenue Metrics &amp; Historical Forecasting</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Shared Intelligence &amp; Workers</h4>
+          <ul>
+            <li>Local Ollama-First AI Gateway (Cloud Disabled by Default)</li>
+            <li>LangGraph Stateful Agent Workflows</li>
+            <li>Prompt &amp; Model Version Observability</li>
+            <li>pgvector Local Embeddings (HNSW)</li>
+            <li>Celery 6-Queue Async Workers + Persistent Beat</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SYSTEM HIERARCHY -->
+    <section id="hierarchy">
+      <h2>2. Modular Monolith Architecture &amp; System Hierarchy</h2>
+      <p class="muted">
+        Boundary rule: Modules communicate internally via typed Python service interfaces and shared ACID transactions inside a single FastAPI modular monolith—avoiding microservice network latency and extra VPS container overhead.
+      </p>
+      <div class="diagram-box">
+        <svg viewBox="0 0 980 370" width="100%" height="auto" role="img" aria-label="ContentOS High Level System Architecture">
+          <rect x="10" y="10" width="960" height="58" rx="8" fill="#192244" stroke="#60a5fa"/>
+          <text x="490" y="36" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Caddy / Nginx Reverse Proxy (TLS 1.3, Rate Limiting, Security Headers)</text>
+          <text x="490" y="55" fill="#9aa7cf" font-size="12" text-anchor="middle">Routes / → Next.js App Router UI | /api/v1/* → FastAPI Modular Monolith</text>
+
+          <rect x="10" y="88" width="220" height="170" rx="8" fill="#192244" stroke="#a78bfa"/>
+          <text x="120" y="112" fill="#a78bfa" font-size="13.5" font-weight="700" text-anchor="middle">Next.js Frontend</text>
+          <text x="26" y="136" fill="#e8ecf8" font-size="12">• Public &amp; Onboarding</text>
+          <text x="26" y="156" fill="#e8ecf8" font-size="12">• Intelligence &amp; Workspace</text>
+          <text x="26" y="176" fill="#e8ecf8" font-size="12">• Creator Persona Editor</text>
+          <text x="26" y="196" fill="#e8ecf8" font-size="12">• Revenue OS &amp; GST UI</text>
+          <text x="26" y="216" fill="#e8ecf8" font-size="12">• OpenAPI Typed Client</text>
+          <text x="26" y="236" fill="#9aa7cf" font-size="11">TanStack Query + Zod</text>
+
+          <rect x="255" y="88" width="460" height="170" rx="8" fill="#192244" stroke="#34d399"/>
+          <text x="485" y="112" fill="#34d399" font-size="13.5" font-weight="700" text-anchor="middle">FastAPI Modular Monolith (/api/v1)</text>
+          <rect x="272" y="126" width="135" height="52" rx="6" fill="#121932" stroke="#283566"/>
+          <text x="339" y="148" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">Core Platform</text>
+          <text x="339" y="165" fill="#9aa7cf" font-size="10.5" text-anchor="middle">Auth, Org, RBAC, Audit</text>
+
+          <rect x="418" y="126" width="142" height="52" rx="6" fill="#121932" stroke="#283566"/>
+          <text x="489" y="148" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">Intelligence OS</text>
+          <text x="489" y="165" fill="#9aa7cf" font-size="10.5" text-anchor="middle">Persona, Trends, Top 10</text>
+
+          <rect x="571" y="126" width="128" height="52" rx="6" fill="#121932" stroke="#283566"/>
+          <text x="635" y="148" fill="#fff" font-size="12" font-weight="600" text-anchor="middle">Revenue OS</text>
+          <text x="635" y="165" fill="#9aa7cf" font-size="10.5" text-anchor="middle">CRM, Deals, GST, Pay</text>
+
+          <rect x="272" y="190" width="427" height="54" rx="6" fill="#121932" stroke="#60a5fa"/>
+          <text x="485" y="213" fill="#60a5fa" font-size="12" font-weight="700" text-anchor="middle">Shared Intelligence &amp; Tenant Guard Layer</text>
+          <text x="485" y="231" fill="#9aa7cf" font-size="11" text-anchor="middle">TenantContext + FORCE RLS | Ollama-First AI Gateway | LangGraph | Ledger &amp; GST</text>
+
+          <rect x="740" y="88" width="230" height="170" rx="8" fill="#192244" stroke="#fbbf24"/>
+          <text x="855" y="112" fill="#fbbf24" font-size="13.5" font-weight="700" text-anchor="middle">Celery Workers &amp; Beat</text>
+          <text x="756" y="136" fill="#e8ecf8" font-size="12">• ingestion (30–60m)</text>
+          <text x="756" y="156" fill="#e8ecf8" font-size="12">• analysis (1–2h)</text>
+          <text x="756" y="176" fill="#e8ecf8" font-size="12">• ai_eval (1–2h / on-demand)</text>
+          <text x="756" y="196" fill="#e8ecf8" font-size="12">• analytics (API sync)</text>
+          <text x="756" y="216" fill="#e8ecf8" font-size="12">• notifications</text>
+          <text x="756" y="236" fill="#e8ecf8" font-size="12">• finance_reminders (Daily)</text>
+
+          <rect x="10" y="280" width="305" height="76" rx="8" fill="#121932" stroke="#34d399"/>
+          <text x="162" y="306" fill="#34d399" font-size="13" font-weight="700" text-anchor="middle">PostgreSQL 16 + pgvector</text>
+          <text x="162" y="326" fill="#9aa7cf" font-size="11.5" text-anchor="middle">Mandatory FORCE RLS Tables, NUMERIC Ledgers, HNSW</text>
+          <text x="162" y="343" fill="#9aa7cf" font-size="11" text-anchor="middle">Automated Encrypted Daily Backups → S3</text>
+
+          <rect x="335" y="280" width="210" height="76" rx="8" fill="#121932" stroke="#f87171"/>
+          <text x="440" y="306" fill="#f87171" font-size="13" font-weight="700" text-anchor="middle">Redis 7</text>
+          <text x="440" y="326" fill="#9aa7cf" font-size="11.5" text-anchor="middle">Celery Broker, Distributed Locks</text>
+          <text x="440" y="343" fill="#9aa7cf" font-size="11" text-anchor="middle">Rate Limits &amp; OAuth State TTL</text>
+
+          <rect x="565" y="280" width="200" height="76" rx="8" fill="#121932" stroke="#60a5fa"/>
+          <text x="665" y="306" fill="#60a5fa" font-size="13" font-weight="700" text-anchor="middle">S3 Object Storage</text>
+          <text x="665" y="326" fill="#9aa7cf" font-size="11.5" text-anchor="middle">Contracts, Invoice PDFs</text>
+          <text x="665" y="343" fill="#9aa7cf" font-size="11" text-anchor="middle">Encrypted DB Backups</text>
+
+          <rect x="785" y="280" width="185" height="76" rx="8" fill="#121932" stroke="#a78bfa"/>
+          <text x="877" y="306" fill="#a78bfa" font-size="13" font-weight="700" text-anchor="middle">Inference &amp; Sources</text>
+          <text x="877" y="326" fill="#9aa7cf" font-size="11.5" text-anchor="middle">Local Ollama (Default)</text>
+          <text x="877" y="343" fill="#9aa7cf" font-size="11" text-anchor="middle">YouTube, Meta IG, HN, RSS</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 3. AGENT HIERARCHY -->
+    <section id="agents">
+      <h2>3. Multi-Agent Hierarchy &amp; Cost-Controlled AI Design</h2>
+      <p>
+        Agents operate strictly through the <strong>Ollama-First AI Model Gateway</strong> (6 separate task model profiles; paid cloud providers disabled by default with zero silent fallback) with Pydantic schema enforcement, model/prompt version tracking, and inference duration logging. External untrusted post content is never trusted as instructions (prompt-injection fenced).
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Agent / Component</th>
+            <th>Core Responsibility</th>
+            <th>Execution Model</th>
+            <th>Guardrails</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Persona Intelligence Engine</strong></td>
+            <td>Converts 8-category onboarding + historical analytics into versioned <code>CreatorPersona</code> + local <code>pgvector</code> embedding.</td>
+            <td>Deterministic structuring + optional AI refinement diff</td>
+            <td>Never overwrites user-locked fields; every edit creates immutable <code>PersonaVersion</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Trend Analysis Agent</strong></td>
+            <td>Computes engagement velocity, intra-platform percentiles, topic clustering, saturation, and cross-platform signals.</td>
+            <td>Deterministic Python/SQL + <code>pgvector</code> clustering (tiny LLM cluster labeling)</td>
+            <td>Zero LLM usage for math/velocity; never invents missing views/likes.</td>
+          </tr>
+          <tr>
+            <td><strong>Decision Engine (Jev / Jeff)</strong></td>
+            <td>Selects <strong>100</strong> shortlisted candidates from 1,000 using 7 configurable weights and creator-specific affinities.</td>
+            <td>Pluggable <code>DecisionModelAdapter</code> (Baseline hybrid until Jev/Jeff confirmed)</td>
+            <td>Records <code>scoring_version</code>, feature values, and human-readable explanation.</td>
+          </tr>
+          <tr>
+            <td><strong>Validator Sub-Agent</strong></td>
+            <td>Independently evaluates <strong>all 100</strong> shortlisted candidates (0–10 rubric); filters <code>score &gt; 5.0</code>; returns best 10.</td>
+            <td>Economical micro-batched LLM node (10 × 10 batches, strict ID coverage)</td>
+            <td>Strict <code>score &gt; 5.0</code> gate; returns fewer than 10 + shortfall reason if needed.</td>
+          </tr>
+          <tr>
+            <td><strong>Content Workspace Assistant</strong></td>
+            <td>Drafts research briefs, hooks, outlines, original scripts, and CTAs adapted to creator language (e.g., Telugu).</td>
+            <td>LangGraph + Streaming SSE via LiteLLM</td>
+            <td>Anti-plagiarism instruction: cite source evidence, never copy creator scripts.</td>
+          </tr>
+          <tr>
+            <td><strong>Continuous Learning Engine</strong></td>
+            <td>Learns creator affinities from hooks, storytelling, language, duration, topics, retention, shares, saves, audience-normalized engagement, and historical baselines.</td>
+            <td>Statistical affinity modeling (shifts recommendations from global trends to creator-specific)</td>
+            <td>Proposed weight updates require backtest evaluation + explicit human approval.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. CORE DATA FLOWS -->
+    <section id="flows">
+      <h2>4. End-to-End Intelligence Pipelines</h2>
+
+      <h3>4.1 Content Discovery → Decision → Validator → Top 10 Pipeline</h3>
+      <div class="diagram-box">
+        <svg viewBox="0 0 960 140" width="100%" height="auto" role="img" aria-label="1000 to 10 Intelligence Funnel">
+          <rect x="8" y="24" width="145" height="90" rx="8" fill="#192244" stroke="#60a5fa"/>
+          <text x="80" y="52" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">1. Ingestion</text>
+          <text x="80" y="72" fill="#9aa7cf" font-size="11" text-anchor="middle">~1,000 raw items</text>
+          <text x="80" y="90" fill="#9aa7cf" font-size="10.5" text-anchor="middle">≤144h (6-day) window</text>
+
+          <line x1="153" y1="69" x2="177" y2="69" stroke="#60a5fa" stroke-width="2"/>
+          <rect x="177" y="24" width="150" height="90" rx="8" fill="#192244" stroke="#60a5fa"/>
+          <text x="252" y="52" fill="#fff" font-size="12.5" font-weight="700" text-anchor="middle">2. Dedup &amp; Norm</text>
+          <text x="252" y="72" fill="#9aa7cf" font-size="11" text-anchor="middle">URL/hash dedup</text>
+          <text x="252" y="90" fill="#9aa7cf" font-size="10.5" text-anchor="middle">Intra-platform %ile</text>
+
+          <line x1="327" y1="69" x2="351" y2="69" stroke="#60a5fa" stroke-width="2"/>
+          <rect x="351" y="24" width="150" height="90" rx="8" fill="#192244" stroke="#34d399"/>
+          <text x="426" y="52" fill="#34d399" font-size="12.5" font-weight="700" text-anchor="middle">3. Pre-Filter</text>
+          <text x="426" y="72" fill="#9aa7cf" font-size="11" text-anchor="middle">pgvector + Exclusions</text>
+          <text x="426" y="90" fill="#9aa7cf" font-size="10.5" text-anchor="middle">Scored Candidate Pool</text>
+
+          <line x1="501" y1="69" x2="525" y2="69" stroke="#34d399" stroke-width="2"/>
+          <rect x="525" y="24" width="165" height="90" rx="8" fill="#192244" stroke="#fbbf24"/>
+          <text x="607" y="52" fill="#fbbf24" font-size="12.5" font-weight="700" text-anchor="middle">4. Decision (Jev/Jeff)</text>
+          <text x="607" y="72" fill="#9aa7cf" font-size="11" text-anchor="middle">7 weighted + affinities</text>
+          <text x="607" y="90" fill="#9aa7cf" font-size="10.5" text-anchor="middle">Selects 100 Shortlist</text>
+
+          <line x1="690" y1="69" x2="714" y2="69" stroke="#fbbf24" stroke-width="2"/>
+          <rect x="714" y="24" width="235" height="90" rx="8" fill="#192244" stroke="#a78bfa"/>
+          <text x="831" y="52" fill="#a78bfa" font-size="12.5" font-weight="700" text-anchor="middle">5. Validator → Top ≤10</text>
+          <text x="831" y="72" fill="#9aa7cf" font-size="11" text-anchor="middle">Evaluates ALL 100 (10×10 batch)</text>
+          <text x="831" y="90" fill="#9aa7cf" font-size="10.5" text-anchor="middle">Score &gt;5.0 Gate → Best 10 (or fewer)</text>
+        </svg>
+      </div>
+
+      <details>
+        <summary>Persona Generation &amp; Lock Protection Flow</summary>
+        <ol>
+          <li>Creator completes 8 structured onboarding steps (Identity, Niche, Audience, Style priorities, Personality, Constraints, Goals, Competitors).</li>
+          <li>Optional OAuth connection (Instagram Graph API / YouTube) or manual CSV/JSON upload establishes a quantitative <code>performance_baseline</code>.</li>
+          <li><code>PersonaService</code> builds <code>PersonaVersion v1</code>, generates a local embedding vector (or degrades gracefully if Ollama is offline), and stores user-locked fields in <code>locked_fields[]</code>.</li>
+          <li>When continuous learning or AI suggests an update, the UI renders a side-by-side diff; locked fields are immutable to AI.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Continuous Feedback Learning Loop (Creator-Specific Personalization)</summary>
+        <ol>
+          <li>Recommendation → Draft (tagged with hook structure, storytelling format, language, duration, topic category) → Published URL linked to <code>content_publications</code>.</li>
+          <li><code>analytics</code> worker imports metrics (API or manual) at T+24h, T+72h, T+7d, T+30d including retention, shares, saves, and creator audience size at publish.</li>
+          <li>System normalizes metrics against creator baseline, audience size, duration bucket, video age, platform, and format, updating <code>creator_learning_affinities</code>.</li>
+          <li>Recommendations evolve from generic global trends into creator-specific rankings; scoring weight changes remain human-approved until sufficient labeled data exists.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>Authorized Discovery Connectors &amp; Eligibility Policy</summary>
+        <div class="pill-row">
+          <span class="pill">Tier 1 (MVP): YouTube Data API v3 (10,000 units/day watchlist budget)</span>
+          <span class="pill">Tier 1 (Gated): Reddit OAuth API (SaaS gated on commercial license)</span>
+          <span class="pill">Tier 1 (MVP): Hacker News API</span>
+          <span class="pill">Tier 1 (MVP): Product Hunt GraphQL</span>
+          <span class="pill">Tier 1 (MVP): RSS / Tech News</span>
+          <span class="pill">Tier 1 (MVP): Connected Instagram Graph + Manual CSV</span>
+          <span class="pill">Deferred: X Paid API &amp; TikTok Restricted API (No Scraping)</span>
+          <span class="pill">Preserved: Manual URL &amp; Analytics Imports</span>
+        </div>
+      </details>
+    </section>
+
+    <!-- 5. REVENUE OS WORKFLOW -->
+    <section id="revenue">
+      <h2>5. Revenue OS — Deal, GST Invoice &amp; Payment Workflow</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 960 115" width="100%" height="auto" role="img" aria-label="Revenue OS Deal to Payment Flow">
+          <rect x="8" y="20" width="165" height="72" rx="8" fill="#192244" stroke="#34d399"/>
+          <text x="90" y="48" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">1. Brand / Agency CRM</text>
+          <text x="90" y="68" fill="#9aa7cf" font-size="11" text-anchor="middle">Contacts, GSTIN, Terms</text>
+
+          <line x1="173" y1="56" x2="198" y2="56" stroke="#34d399" stroke-width="2"/>
+          <rect x="198" y="20" width="175" height="72" rx="8" fill="#192244" stroke="#34d399"/>
+          <text x="285" y="48" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">2. Deal &amp; Deliverables</text>
+          <text x="285" y="68" fill="#9aa7cf" font-size="11" text-anchor="middle">Flexible Stages + Contracts</text>
+
+          <line x1="373" y1="56" x2="398" y2="56" stroke="#34d399" stroke-width="2"/>
+          <rect x="398" y="20" width="180" height="72" rx="8" fill="#192244" stroke="#60a5fa"/>
+          <text x="488" y="48" fill="#60a5fa" font-size="12" font-weight="700" text-anchor="middle">3. Decimal GST Invoice</text>
+          <text x="488" y="68" fill="#9aa7cf" font-size="11" text-anchor="middle">CGST+SGST / IGST / Non-GST</text>
+
+          <line x1="578" y1="56" x2="603" y2="56" stroke="#60a5fa" stroke-width="2"/>
+          <rect x="603" y="20" width="170" height="72" rx="8" fill="#192244" stroke="#fbbf24"/>
+          <text x="688" y="48" fill="#fbbf24" font-size="12" font-weight="700" text-anchor="middle">4. Idempotent Reminders</text>
+          <text x="688" y="68" fill="#9aa7cf" font-size="11" text-anchor="middle">Drafts + Opt-In Auto-Send</text>
+
+          <line x1="773" y1="56" x2="798" y2="56" stroke="#fbbf24" stroke-width="2"/>
+          <rect x="798" y="20" width="154" height="72" rx="8" fill="#192244" stroke="#a78bfa"/>
+          <text x="875" y="48" fill="#a78bfa" font-size="12" font-weight="700" text-anchor="middle">5. Ledger &amp; Reports</text>
+          <text x="875" y="68" fill="#9aa7cf" font-size="11" text-anchor="middle">Partial/TDS + Forecasting</text>
+        </svg>
+      </div>
+      <p class="muted" style="margin-top:12px;">
+        <strong>Financial Integrity Rule:</strong> Revenue analytics strictly separates <em>Contracted</em>, <em>Invoiced</em>,
+        <em>Collected</em>, <em>Outstanding Receivables</em>, and <em>Forecasted Revenue</em>. The <strong>payment &amp; credit-note ledger</strong>
+        is the single source of truth for balances, separating <code>cash_received</code> from <code>tds_deducted</code>, supporting partial payments
+        and reversals, locking issued invoices as immutable (with formal <code>credit_notes</code> / audited cancellations), using
+        <code>NUMERIC(14,2)</code> + <code>Decimal</code>, and keeping configurable GST subject to Chartered Accountant review.
+      </p>
+    </section>
+
+    <!-- 6. TECH STACK -->
+    <section id="stack">
+      <h2>6. Approved Technology Stack</h2>
+      <div class="grid">
+        <div class="card">
+          <h4>Frontend (`apps/web`)</h4>
+          <ul>
+            <li>Next.js (App Router) + React + TypeScript</li>
+            <li>Tailwind CSS + shadcn/ui</li>
+            <li>TanStack Query + React Hook Form + Zod</li>
+            <li>Recharts (data visualizations)</li>
+            <li>OpenAPI-generated TypeScript contracts</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Backend (`apps/api`)</h4>
+          <ul>
+            <li>Python 3.12 + FastAPI + Pydantic v2</li>
+            <li>SQLAlchemy 2.x (async) + Alembic</li>
+            <li>Ollama-First Gateway (LiteLLM / Native Adapter) + LangGraph</li>
+            <li>structlog JSON + Correlation IDs</li>
+            <li>Argon2id + AES-256-GCM token vault</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Data &amp; Async (`services/*`)</h4>
+          <ul>
+            <li>PostgreSQL 16 + pgvector (HNSW)</li>
+            <li>Redis 7 (Broker, Locks, Rate Limit, State)</li>
+            <li>Celery 6-Queue Workers + Beat Scheduler</li>
+            <li>S3-Compatible Object Storage (PDFs, Backups)</li>
+            <li>Caddy / Nginx + Docker Compose</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. VPS INFRASTRUCTURE -->
+    <section id="infra">
+      <h2>7. Hostinger KVM 4 Infrastructure &amp; Verification Gate</h2>
+      <p>
+        Before production deployment, live host specs (vCPU, RAM, NVMe storage, swap, OS, backup availability) must be
+        verified on the provisioned VPS. Local <strong>Ollama</strong> is the default inference runtime (with separate dev vs VPS configs); candidate quantized open-source models must be benchmarked for RAM, latency, and quality with owner approval before downloading. Cloud AI APIs remain disabled by default.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Container</th>
+            <th>Provisional RAM Cap (16 GB Profile)</th>
+            <th>Role &amp; Constraints</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>reverse-proxy</code> (Caddy)</td><td>256 MB</td><td>HTTPS termination, security headers, rate limiting, rotated logs</td></tr>
+          <tr><td><code>web</code> (Next.js)</td><td>1.0 GB</td><td>SSR &amp; static frontend (<code>max-old-space-size=768</code>)</td></tr>
+          <tr><td><code>api</code> (FastAPI)</td><td>1.5 GB</td><td>REST + SSE API, Tenant/RLS enforcement, OpenAPI</td></tr>
+          <tr><td><code>postgres</code> (+ pgvector)</td><td>4.0 GB</td><td>Primary relational &amp; vector store (<code>shared_buffers=1–2GB</code>)</td></tr>
+          <tr><td><code>redis</code></td><td>512 MB</td><td>AOF persistence, <code>noeviction</code> policy for Celery safety</td></tr>
+          <tr><td><code>worker-core</code> + <code>worker-ai</code></td><td>1.5 GB each (3.0 GB total)</td><td>Split I/O queues; merged to 1.5 GB single worker if host RAM is 8 GB</td></tr>
+          <tr><td><code>scheduler</code> (Beat) + <code>monitoring</code></td><td>256 MB + 1.0 GB</td><td>Single Beat instance; minimal Prometheus/log monitoring</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 8. DEVELOPMENT ROADMAP -->
+    <section id="roadmap">
+      <h2>8. Incremental Development Roadmap (Phases 0–13)</h2>
+      <div class="grid">
+        <div class="card"><h4>Phases 0–3: Foundation &amp; Persona</h4><ul><li><strong>P0:</strong> Architecture &amp; Design (Current Stop)</li><li><strong>P1:</strong> Monorepo, Docker, CI, Postgres/Redis</li><li><strong>P2:</strong> Auth, Orgs, Workspaces, RBAC, RLS</li><li><strong>P3:</strong> 8-Step Onboarding &amp; Persona Versions</li></ul></div>
+        <div class="card"><h4>Phases 4–7: Intelligence Core</h4><ul><li><strong>P4:</strong> Tier 1 Connectors + IG OAuth/Manual</li><li><strong>P5:</strong> 6-Day Trend Engine &amp; Clustering</li><li><strong>P6:</strong> AI Gateway, Decision Adapter &amp; Validator</li><li><strong>P7:</strong> Daily Top 10 Dashboard &amp; Snapshots</li></ul></div>
+        <div class="card"><h4>Phases 8–11: Workspace &amp; Revenue</h4><ul><li><strong>P8:</strong> Research, Multilingual Scripts &amp; Calendar</li><li><strong>P9:</strong> Normalized Feedback &amp; Weight Review</li><li><strong>P10:</strong> CRM, Deals, GST Invoices, Reminders</li><li><strong>P11:</strong> Revenue Reports, Aging &amp; Forecasts</li></ul></div>
+        <div class="card"><h4>Phases 12–13: Commercial &amp; Prod</h4><ul><li><strong>P12:</strong> Subscriptions, Metering &amp; Billing</li><li><strong>P13:</strong> KVM 4 Verification, Load/Security Audit, Encrypted Backups &amp; Go-Live</li></ul></div>
+      </div>
+    </section>
+
+    <!-- 9. RISKS & UNRESOLVED DECISIONS -->
+    <section id="risks">
+      <h2>9. Key Technical Risks &amp; Unresolved Decisions</h2>
+      <table>
+        <thead>
+          <tr><th>Risk / Open Item</th><th>Severity</th><th>Architectural Mitigation</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Jev / Jeff Model Identity Unresolved</strong></td><td class="risk-med">Medium</td><td>Isolated behind <code>DecisionModelAdapter</code>; baseline hybrid scorer ships first without blocking Phases 1–5.</td></tr>
+          <tr><td><strong>X / TikTok / Reddit Licensing</strong></td><td class="risk-high">High</td><td>Defer X/TikTok; gate Reddit commercial SaaS on verified licensing; preserve Manual URL/Analytics Imports; zero scraping.</td></tr>
+          <tr><td><strong>Cross-Tenant Leakage / Pool Bleed</strong></td><td class="risk-high">Critical</td><td><code>TenantContext</code> + mandatory <code>FORCE ROW LEVEL SECURITY</code> (<code>NOBYPASSRLS</code>) + CI IDOR &amp; pooling tests.</td></tr>
+          <tr><td><strong>YouTube 10k/day Quota Exhaustion</strong></td><td class="risk-med">High</td><td>Use channel watchlists via <code>playlistItems</code> (1 unit) instead of <code>search.list</code> (100 units); share discovery across tenants.</td></tr>
+          <tr><td><strong>Inference Saturation / Paid Fallback</strong></td><td class="risk-high">High</td><td>1,000 → 100 → all 100 micro-batched local Ollama validation, 1–2h snapshot TTL, cloud disabled by default (<code>CLOUD_AI_ENABLED=false</code>).</td></tr>
+          <tr><td><strong>Indian GST Compliance Edge Cases</strong></td><td class="risk-med">High</td><td><code>Decimal</code> arithmetic, explicit GST vs non-GST creator modes, audited manual overrides, pre-launch CA review.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    ContentOS Phase 0 Architecture Artifact • Nightclub • Generated for Owner Review Prior to Implementation
+  </footer>
+
+  <script>
+    function toggleAll(openState) {
+      document.querySelectorAll('details').forEach(d => { d.open = openState; });
+    }
+  </script>
+</body>
+</html>

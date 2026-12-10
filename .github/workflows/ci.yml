@@ -1,0 +1,148 @@
+name: ContentOS CI (Phase 1 Foundation)
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main", "develop"]
+
+jobs:
+  backend-and-contracts:
+    name: Backend Lint, Typecheck, Tests & Migrations
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: contentos
+          POSTGRES_USER: contentos_migrator
+          POSTGRES_PASSWORD: ci_migrator_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U contentos_migrator -d contentos"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/apps/api/src
+      APP_ENV: test
+      POSTGRES_DB: contentos
+      POSTGRES_MIGRATOR_USER: contentos_migrator
+      POSTGRES_APP_USER: contentos_app
+      POSTGRES_APP_PASSWORD: ci_app_password
+      DATABASE_MIGRATION_URL: postgresql+psycopg://contentos_migrator:ci_migrator_password@127.0.0.1:5432/contentos
+      DATABASE_URL: postgresql+asyncpg://contentos_app:ci_app_password@127.0.0.1:5432/contentos
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CELERY_BROKER_URL: redis://127.0.0.1:6379/0
+      CELERY_RESULT_BACKEND: redis://127.0.0.1:6379/1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: apps/api/pyproject.toml
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "./apps/api[dev]"
+
+      - name: Backend lint (ruff)
+        run: ruff check apps/api services tests infrastructure/scripts
+
+      - name: Backend typecheck (mypy)
+        run: mypy apps/api/src services
+
+      - name: Initialize Postgres roles & pgvector
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+          PGPASSWORD=ci_migrator_password psql -h 127.0.0.1 -U contentos_migrator -d contentos -v ON_ERROR_STOP=1 <<'EOF'
+          CREATE EXTENSION IF NOT EXISTS vector;
+          CREATE ROLE contentos_app WITH LOGIN PASSWORD 'ci_app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOREPLICATION;
+          REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+          GRANT CONNECT ON DATABASE contentos TO contentos_app;
+          GRANT USAGE ON SCHEMA public TO contentos_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE contentos_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO contentos_app;
+          ALTER DEFAULT PRIVILEGES FOR ROLE contentos_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO contentos_app;
+          EOF
+
+      - name: Run Alembic upgrade / downgrade / re-upgrade
+        run: |
+          cd apps/api
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+
+      - name: Run backend unit, worker, integration, and security baseline tests
+        env:
+          RUN_DB_INTEGRATION_TESTS: "1"
+        run: |
+          pytest apps/api/tests tests/unit tests/integration tests/security -v
+
+      - name: Verify OpenAPI contract matches committed artifact
+        run: |
+          python infrastructure/scripts/export_openapi.py
+          git diff --exit-code packages/api-contracts/openapi.json
+
+  frontend:
+    name: Frontend Lint, Typecheck, Tests & Production Build
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Regenerate & verify TypeScript API contracts
+        run: |
+          npm run contracts:generate
+          git diff --exit-code packages/api-contracts/src/generated/api-types.ts
+
+      - name: Frontend lint
+        run: npm run lint:web
+
+      - name: Frontend typecheck
+        run: npm run typecheck:web
+
+      - name: Frontend unit tests
+        run: npm run test:web
+
+      - name: Frontend production build
+        run: npm run build:web
+
+  docker-and-secrets:
+    name: Docker Compose Validation & Secret Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml syntax
+        run: docker compose -f docker-compose.yml config --quiet
+
+      - name: Repository secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
