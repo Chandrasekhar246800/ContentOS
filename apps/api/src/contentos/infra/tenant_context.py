@@ -329,6 +329,11 @@ async def get_tenant_context(
                 detail="Invalid X-Organization-Id header.",
             ) from exc
         if claimed_org_id != ws.organization_id:
+            await set_rls_tenant_context(
+                session,
+                organization_id=ws.organization_id,
+                user_id=user.user_id,
+            )
             await record_audit_event(
                 session,
                 action="security.cross_tenant_header_mismatch",

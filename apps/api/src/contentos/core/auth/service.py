@@ -457,6 +457,13 @@ async def login_user(
 
     orgs = await load_user_organizations(session, user_id=user.id)
     active_org_id, active_ws_id, perms = _pick_default_context(orgs)
+    if active_org_id is not None:
+        await set_rls_tenant_context(
+            session,
+            organization_id=active_org_id,
+            workspace_id=active_ws_id,
+            user_id=user.id,
+        )
 
     await record_audit_event(
         session,
@@ -576,6 +583,13 @@ async def rotate_refresh_token(
 
     orgs = await load_user_organizations(session, user_id=user.id)
     active_org_id, active_ws_id, perms = _pick_default_context(orgs)
+    if active_org_id is not None:
+        await set_rls_tenant_context(
+            session,
+            organization_id=active_org_id,
+            workspace_id=active_ws_id,
+            user_id=user.id,
+        )
 
     await record_audit_event(
         session,

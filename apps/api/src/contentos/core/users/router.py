@@ -158,7 +158,7 @@ async def change_password(
 
     user.password_hash = hash_password(payload.new_password)
     now = datetime.now(UTC)
-    # Revoke all OTHER sessions on password change
+    # Revoke all OTHER sessions and their refresh tokens on password change
     await session.execute(
         update(UserSession)
         .where(
@@ -167,6 +167,15 @@ async def change_password(
             UserSession.revoked_at.is_(None),
         )
         .values(revoked_at=now, revoked_reason="password_changed")
+    )
+    await session.execute(
+        update(RefreshTokenRecord)
+        .where(
+            RefreshTokenRecord.user_id == user.id,
+            RefreshTokenRecord.session_id != auth_user.session_id,
+            RefreshTokenRecord.revoked_at.is_(None),
+        )
+        .values(revoked_at=now)
     )
     await record_audit_event(
         session,

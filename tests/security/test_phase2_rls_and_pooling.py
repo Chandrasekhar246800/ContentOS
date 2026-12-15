@@ -334,3 +334,215 @@ async def test_rls_fail_closed_cross_tenant_isolation_and_append_only_audit_logs
         ).scalar_one()
         assert guc_org in (None, "")
         assert guc_user in (None, "")
+
+
+@pytest.mark.asyncio
+async def test_rls_complete_dml_matrix_across_all_six_tenant_tables_and_grants(
+    constrained_pool_engine: AsyncEngine,
+) -> None:
+    """Verify SELECT, INSERT, UPDATE, and DELETE behavior across all 6 tenant tables + grants."""
+    factory = build_session_factory(constrained_pool_engine)
+    suffix = uuid.uuid4().hex[:8]
+
+    async def _seed(label: str) -> dict[str, uuid.UUID]:
+        uid = uuid.uuid4()
+        org_id = uuid.uuid4()
+        ws_id = uuid.uuid4()
+        async with factory() as session:
+            session.add(
+                User(
+                    id=uid,
+                    email=f"dml-{label}-{suffix}@example.com",
+                    password_hash=hash_password("DmlMatrix!2026"),
+                    full_name=f"DML User {label}",
+                    is_verified=True,
+                    is_active=True,
+                )
+            )
+            await session.flush()
+            await set_rls_user_context(session, uid)
+            session.add(
+                Organization(
+                    id=org_id,
+                    name=f"DML Org {label} {suffix}",
+                    slug=f"dml-org-{label}-{suffix}",
+                    owner_user_id=uid,
+                    default_currency="INR",
+                    status="active",
+                )
+            )
+            await session.flush()
+            await set_rls_tenant_context(session, organization_id=org_id, user_id=uid)
+            session.add(
+                OrganizationMembership(
+                    organization_id=org_id,
+                    user_id=uid,
+                    role="org_owner",
+                    status="active",
+                )
+            )
+            await session.flush()
+            session.add(
+                Workspace(
+                    id=ws_id,
+                    organization_id=org_id,
+                    name=f"DML WS {label}",
+                    slug=f"dml-ws-{label}",
+                    timezone="UTC",
+                    is_default=True,
+                    status="active",
+                )
+            )
+            await session.flush()
+            session.add(
+                WorkspaceMembership(
+                    organization_id=org_id,
+                    workspace_id=ws_id,
+                    user_id=uid,
+                    role="creator",
+                    status="active",
+                )
+            )
+            session.add(
+                Invitation(
+                    organization_id=org_id,
+                    email=f"dml-inv-{label}-{suffix}@example.com",
+                    organization_role="member",
+                    workspace_assignments=[{"workspace_id": str(ws_id), "role": "viewer"}],
+                    token_hash=hash_token(f"dml-token-{label}-{suffix}"),
+                    expires_at=(
+                        await session.execute(text("SELECT now() + interval '1 day'"))
+                    ).scalar_one(),
+                    status="pending",
+                    invited_by=uid,
+                )
+            )
+            await session.commit()
+        return {"user_id": uid, "org_id": org_id, "ws_id": ws_id}
+
+    tenant_a = await _seed("a")
+    tenant_b = await _seed("b")
+
+    # Under Tenant A context, verify cross-tenant UPDATE returns 0 rows on all updatable tables
+    async with factory() as session:
+        await set_rls_tenant_context(
+            session,
+            organization_id=tenant_a["org_id"],
+            workspace_id=tenant_a["ws_id"],
+            user_id=tenant_a["user_id"],
+        )
+        assert (
+            await session.execute(
+                text("UPDATE workspaces SET name = 'X' WHERE organization_id = :b_org"),
+                {"b_org": tenant_b["org_id"]},
+            )
+        ).rowcount == 0
+        assert (
+            await session.execute(
+                text(
+                    "UPDATE organization_memberships SET role = 'member' "
+                    "WHERE organization_id = :b_org"
+                ),
+                {"b_org": tenant_b["org_id"]},
+            )
+        ).rowcount == 0
+        assert (
+            await session.execute(
+                text(
+                    "UPDATE workspace_memberships SET role = 'viewer' "
+                    "WHERE organization_id = :b_org"
+                ),
+                {"b_org": tenant_b["org_id"]},
+            )
+        ).rowcount == 0
+        assert (
+            await session.execute(
+                text("UPDATE invitations SET status = 'revoked' WHERE organization_id = :b_org"),
+                {"b_org": tenant_b["org_id"]},
+            )
+        ).rowcount == 0
+
+        # Cross-tenant DELETE affects 0 rows on membership tables where DELETE is granted
+        assert (
+            await session.execute(
+                text("DELETE FROM organization_memberships WHERE organization_id = :b_org"),
+                {"b_org": tenant_b["org_id"]},
+            )
+        ).rowcount == 0
+        assert (
+            await session.execute(
+                text("DELETE FROM workspace_memberships WHERE organization_id = :b_org"),
+                {"b_org": tenant_b["org_id"]},
+            )
+        ).rowcount == 0
+        await session.rollback()
+
+    # Cross-tenant INSERT blocked by RLS WITH CHECK on org_memberships, ws_memberships,
+    # invitations, and tightened audit_logs (even when actor_user_id matches current_user_id!)
+    async with factory() as session:
+        for stmt, params in (
+            (
+                text(
+                    "INSERT INTO organization_memberships "
+                    "(id, organization_id, user_id, role, status) "
+                    "VALUES (:id, :b_org, :a_uid, 'member', 'active')"
+                ),
+                {"id": uuid.uuid4(), "b_org": tenant_b["org_id"], "a_uid": tenant_a["user_id"]},
+            ),
+            (
+                text(
+                    "INSERT INTO workspace_memberships "
+                    "(id, organization_id, workspace_id, user_id, role, status) "
+                    "VALUES (:id, :b_org, :b_ws, :a_uid, 'viewer', 'active')"
+                ),
+                {
+                    "id": uuid.uuid4(),
+                    "b_org": tenant_b["org_id"],
+                    "b_ws": tenant_b["ws_id"],
+                    "a_uid": tenant_a["user_id"],
+                },
+            ),
+            (
+                text(
+                    "INSERT INTO invitations "
+                    "(id, organization_id, email, organization_role, workspace_assignments, "
+                    "token_hash, status, expires_at) "
+                    "VALUES (:id, :b_org, 'x@example.com', 'member', '[]'::jsonb, "
+                    ":tok, 'pending', now() + interval '1 day')"
+                ),
+                {"id": uuid.uuid4(), "b_org": tenant_b["org_id"], "tok": hash_token(suffix)},
+            ),
+            (
+                text(
+                    "INSERT INTO audit_logs "
+                    "(id, organization_id, actor_user_id, action, resource_type, result, metadata) "
+                    "VALUES (:id, :b_org, :a_uid, 'evil.spoof', 'org', 'success', '{}'::jsonb)"
+                ),
+                {"id": uuid.uuid4(), "b_org": tenant_b["org_id"], "a_uid": tenant_a["user_id"]},
+            ),
+        ):
+            await set_rls_tenant_context(
+                session,
+                organization_id=tenant_a["org_id"],
+                workspace_id=tenant_a["ws_id"],
+                user_id=tenant_a["user_id"],
+            )
+            with pytest.raises(ProgrammingError):
+                await session.execute(stmt, params)
+            await session.rollback()
+
+    # Non-deletable tenant and migration tables reject DELETE/DML for contentos_app
+    async with factory() as session:
+        for forbidden_sql in (
+            "DELETE FROM organizations",
+            "DELETE FROM workspaces",
+            "DELETE FROM invitations",
+            "DELETE FROM audit_logs",
+            "DELETE FROM alembic_version",
+        ):
+            await set_rls_tenant_context(
+                session, organization_id=tenant_a["org_id"], user_id=tenant_a["user_id"]
+            )
+            with pytest.raises(ProgrammingError):
+                await session.execute(text(forbidden_sql))
+            await session.rollback()

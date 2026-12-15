@@ -62,7 +62,7 @@ All 46 backend tests (unit, DB/migration, auth/team integration, forced RLS + co
 |---|---|---:|---|
 | OpenAPI & TS Contracts | `python infrastructure/scripts/export_openapi.py` + `npm run contracts:generate` + `npx tsc --noEmit -p packages/api-contracts/tsconfig.json` | Passed (0 errors) | OpenAPI 3.1 + `api-types.ts` |
 | Backend Lint & Types | `ruff check --config apps/api/pyproject.toml apps/api services tests infrastructure/scripts` + `mypy --config-file apps/api/pyproject.toml apps/api/src services` | Passed (`56 source files`) | Strict typing & security lint |
-| Backend Full Suite | `RUN_DB_INTEGRATION_TESTS=1 RUN_DOCKER_SMOKE_TESTS=1 pytest -c apps/api/pyproject.toml -v` | **46 passed** (0 skipped, 0 failed) | Unit, RBAC, Alembic down/up, Auth, Team, `FORCE RLS`, `pool_size=2` pooling, IDOR, Security Baseline, Celery/Docker Smoke |
+| Backend Full Suite | `RUN_DB_INTEGRATION_TESTS=1 RUN_DOCKER_SMOKE_TESTS=1 pytest -c apps/api/pyproject.toml -v` | **53 passed** (+1 E2E = **54 total**) | Unit, RBAC, Alembic down/up (`0001`–`0003`), Auth, Team, `FORCE RLS` full DML matrix, `pool_size=2` pooling, IDOR, CSRF/CORS/Race/Prod Closeout, Security Baseline, Celery/Docker Smoke |
 | Frontend Checks & Tests | `npm run lint:web` + `npm run typecheck:web` + `npm run test:web` + `npm run build:web` | **7 passed** (`15/15` Next routes, 0 lint/TS errors) | Vitest + strict Next.js 15 build |
 | Live Browser E2E | `RUN_E2E_TESTS=1 pytest -c apps/api/pyproject.toml tests/e2e/test_phase2_journeys.py -v` | **1 passed (Journeys A–F)** | Headless Chrome against live `localhost:3000` + `8000` |
 | Docker Stack | `docker compose up --build -d --wait` + `docker compose config --quiet` | All 6 services healthy | `api`, `web`, `postgres`, `redis`, `worker`, `scheduler` |
@@ -98,6 +98,19 @@ RUN_E2E_TESTS=1 pytest -c apps/api/pyproject.toml tests/e2e/test_phase2_journeys
 
 ---
 
-## 7. Phase 3 Readiness Recommendation
+## 7. Final Security Closeout Verification (2026-12-15)
+
+Before requesting Phase 3 authorization, a targeted 10-point security closeout was executed against source code, PostgreSQL 16 (`contentos_app` vs `contentos_migrator`), Alembic migrations (`0001`–`0003`), and automated regression suites:
+
+### Closeout Hardening Applied (`0003_phase2_security_hardening` & Runtime Guards)
+1. **Fail-Closed Cookie CSRF Guard (`apps/api/src/contentos/core/auth/router.py`):** `_verify_cookie_csrf_origin(..., require_origin_header=True)` rejects missing BOTH `Origin` and `Referer` headers with `403 Forbidden` (in addition to `Origin: null` and non-allowlisted origins/referers) on `/refresh`, `/logout`, and `/logout-all`.
+2. **Strict CORS Posture (`apps/api/src/contentos/infra/config.py`, `apps/api/src/contentos/main.py`):** `Settings.validate_security_posture` forbids wildcard `*` and `null` origins with `allow_credentials=True` and forbids `API_DEBUG=True` when `APP_ENV == "production"`. `CORSMiddleware` enforces an explicit header allowlist and exposes `X-Correlation-ID`.
+3. **Refresh Token Revocation Parity on Password Change (`apps/api/src/contentos/core/users/router.py`):** `POST /api/v1/users/me/change-password` explicitly marks `RefreshTokenRecord.revoked_at` alongside `UserSession.revoked_at` for all other sessions.
+4. **Strict Audit Log Insert Policy & Migration Table Grant Hardening (`apps/api/alembic/versions/0003_phase2_security_hardening.py`, `auth/service.py`, `tenant_context.py`):** Replaced `audit_logs_insert_policy` to enforce `organization_id IS NULL OR (app.current_org_id IS NOT NULL AND organization_id = app.current_org_id)`, bound verified org context before org-scoped login/refresh/mismatch audit inserts, and revoked `INSERT, UPDATE, DELETE` on `alembic_version` from `contentos_app`.
+5. **Expanded Security Regression Suites (`tests/security/test_phase2_closeout_controls.py`, `tests/security/test_phase2_rls_and_pooling.py`):** Verified all 10 security controls under live `contentos_app`, including 6-table `SELECT`/`INSERT`/`UPDATE`/`DELETE` RLS matrix, concurrent `POST /auth/refresh` race + family revocation, all 7 RBAC roles + `platform_admin` isolation, intra-org workspace isolation & immediate membership revocation, and `APP_ENV="production"` mailbox/Swagger suppression + `Secure` cookies.
+
+---
+
+## 8. Phase 3 Readiness Recommendation
 
 **Recommendation:** **Ready to proceed to Phase 3 (Creator Onboarding & Persona Engine)** upon project-owner approval. Core identity, split membership multi-tenancy, RBAC enforcement, `FORCE ROW LEVEL SECURITY` connection-pooling isolation, and OpenAPI contract workflows are proven cleanly in both automated security suites and live browser E2E journeys.

@@ -78,7 +78,12 @@ class Settings(BaseSettings):
             raise ValueError("JWT_SIGNING_KEY must be at least 32 characters.")
         if self.APP_ENV in ("staging", "production") and jwt_secret == _DEV_DEFAULT_JWT_KEY:
             raise ValueError("Default development JWT_SIGNING_KEY cannot be used in staging/prod.")
+        for origin in self.cors_origin_list:
+            if origin == "*" or origin.lower() == "null":
+                raise ValueError("Wildcard or 'null' origins are forbidden with credentialed CORS.")
         if self.APP_ENV == "production":
+            if self.API_DEBUG:
+                raise ValueError("API_DEBUG cannot be enabled in production.")
             object.__setattr__(self, "COOKIE_SECURE", True)
         return self
 

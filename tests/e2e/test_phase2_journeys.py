@@ -20,9 +20,10 @@ API_URL = os.getenv("E2E_API_URL", "http://localhost:8000").rstrip("/")
 
 def _launch_browser(pw: Any) -> Any:
     launch_errors: list[str] = []
+    launch_args = ["--host-resolver-rules=MAP localhost 127.0.0.1"]
     for candidate in ("chrome", "msedge", None):
         try:
-            kwargs: dict[str, Any] = {"headless": True}
+            kwargs: dict[str, Any] = {"headless": True, "args": launch_args}
             if candidate:
                 kwargs["channel"] = candidate
             return pw.chromium.launch(**kwargs)

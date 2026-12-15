@@ -77,20 +77,25 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-def _verify_cookie_csrf_origin(request: Request, settings: Settings) -> None:
-    """Enforce Origin/Referer allowlist on cookie-authenticated state-changing endpoints."""
+def _verify_cookie_csrf_origin(
+    request: Request,
+    settings: Settings,
+    *,
+    require_origin_header: bool = True,
+) -> None:
+    """Enforce fail-closed Origin/Referer allowlist on cookie-authenticated endpoints."""
     origin = request.headers.get("Origin")
     referer = request.headers.get("Referer")
     allowed = set(settings.cors_origin_list)
 
-    if origin:
+    if origin is not None:
         if origin not in allowed:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Cross-origin request rejected.",
             )
         return
-    if referer:
+    if referer is not None:
         parsed = urlparse(referer)
         ref_origin = f"{parsed.scheme}://{parsed.netloc}"
         if ref_origin not in allowed:
@@ -98,6 +103,12 @@ def _verify_cookie_csrf_origin(request: Request, settings: Settings) -> None:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Cross-origin referer rejected.",
             )
+        return
+    if require_origin_header:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Missing Origin or Referer header on cookie-authenticated request.",
+        )
 
 
 def _set_refresh_cookie(response: Response, raw_token: str, settings: Settings) -> None:

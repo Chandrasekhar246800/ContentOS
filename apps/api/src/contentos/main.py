@@ -105,7 +105,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=resolved_settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["*"],
+        allow_headers=[
+            "Accept",
+            "Authorization",
+            "Content-Type",
+            "X-Correlation-ID",
+            "X-Organization-Id",
+            "X-Requested-With",
+            "X-Workspace-Id",
+        ],
+        expose_headers=["X-Correlation-ID"],
     )
 
     register_exception_handlers(application)
