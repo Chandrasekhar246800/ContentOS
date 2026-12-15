@@ -11,6 +11,8 @@ from contentos.core.organizations.router import router as organizations_router
 from contentos.core.users.router import router as users_router
 from contentos.core.workspaces.router import router as workspaces_router
 from contentos.infra.errors import ErrorResponse
+from contentos.intelligence.creators_router import router as creators_router
+from contentos.intelligence.personas_router import router as personas_router
 
 api_v1_router = APIRouter(
     prefix="/api/v1",
@@ -33,3 +35,5 @@ api_v1_router.include_router(workspaces_router)
 api_v1_router.include_router(memberships_router)
 api_v1_router.include_router(invitations_router)
 api_v1_router.include_router(audit_router)
+api_v1_router.include_router(creators_router)
+api_v1_router.include_router(personas_router)

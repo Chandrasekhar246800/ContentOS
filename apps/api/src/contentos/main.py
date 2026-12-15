@@ -23,6 +23,7 @@ from contentos.infra.errors import register_exception_handlers
 from contentos.infra.logging import configure_logging
 from contentos.infra.middleware import CorrelationIdMiddleware
 from contentos.infra.redis_client import build_redis_client, check_redis_readiness
+from contentos.shared_ai.gateway import AIModelGateway
 
 logger = structlog.get_logger("contentos.app")
 
@@ -77,11 +78,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db_session_factory = session_factory
         app.state.redis_client = redis_client
         app.state.email_sender = email_sender
+        ai_gateway = AIModelGateway(resolved_settings)
+        app.state.ai_gateway = ai_gateway
 
         logger.info("api_startup_complete", environment=resolved_settings.APP_ENV)
         try:
             yield
         finally:
+            await ai_gateway.aclose()
             await redis_client.aclose()
             await engine.dispose()
             logger.info("api_shutdown_complete")

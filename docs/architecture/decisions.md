@@ -110,3 +110,17 @@
 - **Consequences:**
   - *Pros:* Legal and platform-TOS compliance; zero risk of IP bans on the VPS; honest evidence confidence tagging.
   - *Cons:* Initial automated discovery relies primarily on high-feasibility sources (YouTube Data API v3, Reddit API, Hacker News API, RSS/Atom feeds, Product Hunt GraphQL API, and authenticated creator Instagram Graph API).
+
+---
+
+## ADR-010: Local Ollama-First AI Gateway, Deterministic Persona Compilation & Embedding Dimension Verification
+
+- **Context:** ContentOS Consolidated Phase 1 requires persona compilation, optional LLM refinement, and vector embeddings. On the target host machine, Ollama (`v0.34.2`) has `qwen3-coder:latest` (~18.56 GB) installed and no dedicated embedding model downloaded yet (`nomic-embed-text` outputs 768 dims by default whereas the approved `persona_versions.embedding` schema column is `VECTOR(1536)`).
+- **Decision:**
+  1. Keep `CLOUD_AI_ENABLED=false` by default and enforce `assert_local_only()` inside `contentos.shared_ai.gateway.AIModelGateway`. Zero automatic paid cloud inference or cloud embedding fallback is permitted.
+  2. Compile `PersonaVersion` deterministically first (`_compile_sections_from_onboarding`) so onboarding completion is fast, offline-resilient, and never fabricates creator metrics.
+  3. Keep `persona_versions.embedding` as `VECTOR(1536)` (`OLLAMA_EMBEDDING_DIMENSIONS=1536`) in `0004_phase1_onboarding_persona.py` without downloading unapproved models.
+  4. Verify embedding length (`len(vector) == OLLAMA_EMBEDDING_DIMENSIONS`) in `AIModelGateway.embed_text()` prior to persistence. When Ollama is unreachable, lacks the embedding model, or returns a mismatched dimension (e.g., 768 vs 1536), record `embedding=None` and `embedding_status='unavailable' | 'dimension_mismatch'` explicitly rather than silently truncating or corrupting vector search.
+- **Consequences:**
+  - *Pros:* Zero unexpected cloud AI spend; onboarding always succeeds offline; prevents vector-index dimensionality poisoning; explicit operator telemetry when enabling an embedding model.
+  - *Cons:* Semantic similarity matching awaits project-owner approval of a matching 1536-dim local embedding model (or an explicit schema migration ADR to match an approved local model such as `nomic-embed-text` at 768 dims).

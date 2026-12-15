@@ -25,6 +25,13 @@ class Permission(StrEnum):
     FINANCE_WRITE = "finance:write"
     FINANCE_INVOICE_WRITE = "finance:invoice:write"
     FINANCE_PAYMENT_WRITE = "finance:payment:write"
+    CREATOR_READ = "creator:read"
+    CREATOR_WRITE = "creator:write"
+    PERSONA_READ = "persona:read"
+    PERSONA_WRITE = "persona:write"
+    PERSONA_LOCK = "persona:lock"
+    PERSONA_ROLLBACK = "persona:rollback"
+    PERSONA_AI_REFINE = "persona:ai_refine"
 
 
 ORG_ROLES: frozenset[str] = frozenset({"org_owner", "org_admin", "finance_manager", "member"})
@@ -53,6 +60,8 @@ ORG_ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
             Permission.FINANCE_WRITE,
             Permission.FINANCE_INVOICE_WRITE,
             Permission.FINANCE_PAYMENT_WRITE,
+            Permission.CREATOR_READ,
+            Permission.PERSONA_READ,
         }
     ),
     # Baseline organization membership role: grants no admin or financial privileges
@@ -65,17 +74,33 @@ WORKSPACE_ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
             Permission.WORKSPACE_READ,
             Permission.WORKSPACE_UPDATE,
             Permission.TEAM_READ,
+            Permission.CREATOR_READ,
+            Permission.CREATOR_WRITE,
+            Permission.PERSONA_READ,
+            Permission.PERSONA_WRITE,
+            Permission.PERSONA_LOCK,
+            Permission.PERSONA_ROLLBACK,
+            Permission.PERSONA_AI_REFINE,
             # Limited non-ledger deal/CRM permissions in Phase 10+ (never invoice/payment write)
         }
     ),
     "creator": frozenset(
         {
             Permission.WORKSPACE_READ,
+            Permission.CREATOR_READ,
+            Permission.CREATOR_WRITE,
+            Permission.PERSONA_READ,
+            Permission.PERSONA_WRITE,
+            Permission.PERSONA_LOCK,
+            Permission.PERSONA_ROLLBACK,
+            Permission.PERSONA_AI_REFINE,
         }
     ),
     "viewer": frozenset(
         {
             Permission.WORKSPACE_READ,
+            Permission.CREATOR_READ,
+            Permission.PERSONA_READ,
         }
     ),
 }

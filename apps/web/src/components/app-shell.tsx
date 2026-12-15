@@ -1,9 +1,20 @@
 "use client";
 
-import { Building2, KeyRound, LayoutDashboard, LogOut, ShieldCheck, User, Users } from "lucide-react";
+import { QueryClientContext } from "@tanstack/react-query";
+import {
+  Building2,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  Sparkles,
+  User,
+  Users,
+  Wand2,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
@@ -23,6 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
   } = useAuth();
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
+  const queryClient = useContext(QueryClientContext);
 
   useEffect(() => {
     if (!loading && !authenticated) {
@@ -50,6 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
     setSwitchError(null);
     try {
       await selectWorkspace(targetWs.id);
+      queryClient?.clear();
     } catch (err) {
       setSwitchError(err instanceof Error ? err.message : "Failed to switch organization.");
     } finally {
@@ -62,6 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
     setSwitchError(null);
     try {
       await selectWorkspace(newWsId);
+      queryClient?.clear();
     } catch (err) {
       setSwitchError(err instanceof Error ? err.message : "Failed to switch workspace.");
     } finally {
@@ -71,11 +85,14 @@ export function AppShell({ children }: { children: React.ReactNode }): React.Rea
 
   const handleLogout = async (): Promise<void> => {
     await logout();
+    queryClient?.clear();
     router.replace("/login");
   };
 
   const navItems = [
     { href: "/app", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/onboarding/welcome", label: "Creator Onboarding", icon: Wand2 },
+    { href: "/app/persona", label: "Creator Persona", icon: Sparkles },
     { href: "/app/account/profile", label: "Profile", icon: User },
     { href: "/app/account/organization", label: "Organization", icon: Building2 },
     { href: "/app/account/team", label: "Team Members", icon: Users },

@@ -1,4 +1,4 @@
-name: ContentOS CI (Phase 2 Auth & Multi-Tenancy)
+name: ContentOS CI (Consolidated Phase 1 Onboarding & Persona Engine)
 
 on:
   push:

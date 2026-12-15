@@ -8,6 +8,7 @@ from sqlalchemy import engine_from_config, pool
 
 from contentos.core import models as _core_models  # noqa: F401
 from contentos.infra.db import Base
+from contentos.intelligence import models as _intelligence_models  # noqa: F401
 
 config = context.config
 

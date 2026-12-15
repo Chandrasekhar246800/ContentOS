@@ -60,8 +60,18 @@ class Settings(BaseSettings):
     AUTH_TOKEN_RATE_LIMIT_MAX: int = Field(default=10, ge=1, le=200)
     AUTH_TOKEN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, ge=10, le=3600)
 
-    # Global Ollama-First AI Flag (disabled by default; AI features out of scope in Phase 2)
+    # Global Ollama-First AI Configuration (cloud providers disabled by default)
     CLOUD_AI_ENABLED: bool = False
+    OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
+    OLLAMA_REQUEST_TIMEOUT_SECONDS: float = Field(default=30.0, ge=1.0, le=300.0)
+    OLLAMA_MAX_RETRIES: int = Field(default=1, ge=0, le=5)
+    OLLAMA_GENERAL_MODEL: str = "qwen3-coder:latest"
+    OLLAMA_FAST_MODEL: str = "qwen3-coder:latest"
+    OLLAMA_ANALYSIS_MODEL: str = "qwen3-coder:latest"
+    OLLAMA_GENERATION_MODEL: str = "qwen3-coder:latest"
+    OLLAMA_VALIDATION_MODEL: str = "qwen3-coder:latest"
+    OLLAMA_EMBEDDING_MODEL: str = "nomic-embed-text"
+    OLLAMA_EMBEDDING_DIMENSIONS: int = Field(default=1536, ge=64, le=4096)
 
     @field_validator("DATABASE_URL", "REDIS_URL")
     @classmethod

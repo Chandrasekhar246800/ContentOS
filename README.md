@@ -1,7 +1,7 @@
 # ContentOS
 
 **Organization:** Nightclub  
-**Project Status:** Phase 2 — Authentication & Multi-Tenancy *(Implemented & Verified — Pending Owner Approval for Phase 3)*  
+**Project Status:** Consolidated Phase 1 — Creator Onboarding & Persona Engine *(Complete — Pending Owner Approval for Consolidated Phase 2)*  
 
 ContentOS is a multi-tenant AI-powered **Creator Intelligence & Revenue Operating System** built as a modular monolith (`Next.js` + `FastAPI` + `PostgreSQL 16 + pgvector` + `Redis 7 / Celery`), targeted for eventual deployment on a Hostinger KVM 4 VPS.
 
@@ -44,17 +44,19 @@ npm run contracts:generate
 
 ---
 
-## Phase 2 & Phase 1 Engineering Docs
+## Phase 1 (Consolidated) & Phase 0 Engineering Docs
 
-### Phase 2 Authentication & Multi-Tenancy Docs
+### Consolidated Phase 1 — Creator Onboarding & Persona Engine
+- [`docs/phases/consolidated-phase-1-audit-and-design.md`](./docs/phases/consolidated-phase-1-audit-and-design.md) — Stage A audit report, Ollama/embedding dimension alignment, and Stage B technical/UI design.
+- [`docs/phases/consolidated-phase-1-completion-report.md`](./docs/phases/consolidated-phase-1-completion-report.md) — Verified Phase 1 Creator Onboarding & Persona Engine implementation and test report.
+
+### Consolidated Phase 0 — Foundation, Auth & Multi-Tenancy *(Prior Phases 0–2)*
 - [`docs/phases/phase-2-technical-design.md`](./docs/phases/phase-2-technical-design.md) — Auth, session rotation, org/workspace hierarchy, split memberships, RBAC, and `FORCE RLS` architecture.
-- [`docs/security/phase-2-rbac-matrix.md`](./docs/security/phase-2-rbac-matrix.md) — 7-role RBAC permission matrix and `member` baseline reconciliation.
+- [`docs/security/phase-2-rbac-matrix.md`](./docs/security/phase-2-rbac-matrix.md) — Role RBAC permission matrix and `member` baseline reconciliation.
 - [`docs/security/phase-2-rls-verification.md`](./docs/security/phase-2-rls-verification.md) — PostgreSQL 16 `FORCE RLS`, role privilege, and pooling verification report.
-- [`docs/phases/phase-2-completion-report.md`](./docs/phases/phase-2-completion-report.md) — Phase 2 verification, test execution, and acceptance criteria report.
-
-### Phase 1 Foundation Docs
-- [`docs/phases/phase-1-technical-design.md`](./docs/phases/phase-1-technical-design.md) — Phase 1 system, database, API, frontend, worker/scheduler, and Docker design.
-- [`docs/phases/phase-1-completion-report.md`](./docs/phases/phase-1-completion-report.md) — Phase 1 verification, test execution, and acceptance criteria report.
+- [`docs/phases/phase-2-completion-report.md`](./docs/phases/phase-2-completion-report.md) — Auth & multi-tenancy completion and 10-point security closeout report.
+- [`docs/phases/phase-1-technical-design.md`](./docs/phases/phase-1-technical-design.md) — Monorepo, database, API, frontend, worker/scheduler, and Docker foundation design.
+- [`docs/phases/phase-1-completion-report.md`](./docs/phases/phase-1-completion-report.md) — Monorepo foundation verification and acceptance report.
 
 ### Phase 0 Master Specifications
 - [`ContentOS_Architecture.html`](./ContentOS_Architecture.html) — Standalone interactive architecture overview.
